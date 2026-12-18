@@ -30,7 +30,15 @@ DEMO_HOSPITAL_CONTACT = 'DEMO ONLY - NO REAL CONTACT'
 
 def get_connection():
     DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    return sqlite3.connect(str(DATABASE_PATH))
+    conn = sqlite3.connect(str(DATABASE_PATH))
+    try:
+        conn.execute('PRAGMA foreign_keys = ON')
+        if conn.execute('PRAGMA foreign_keys').fetchone()[0] != 1:
+            raise RuntimeError('Could not enable SQLite foreign-key enforcement.')
+    except Exception:
+        conn.close()
+        raise
+    return conn
 
 
 def load_hospital_seed():
@@ -142,8 +150,6 @@ def create_db():
         finally:
             conn.close()
                
-create_db() 
-
 app = Flask(__name__) 
 
 secret_key = os.environ.get("SECRET_KEY")
@@ -159,6 +165,8 @@ app.config.update(
     ),
 )
 csrf = CSRFProtect(app)
+
+create_db()
 
 
 
@@ -462,11 +470,11 @@ def predict():
         best=cursor.fetchone()
             
         if best is None :
-            cursor.execute('select * from hospitals where beds>0 and ambulances> 0 order by distance limit 1')
-            best=cursor.fetchone()
-            if best is None :
-                conn.rollback()
-                return render_template('result.html',error='NO HOSPITAL AVAILABLE RIGHT NOW. PLEASE CALL 108.')
+            conn.rollback()
+            return render_template(
+                'result.html',
+                error='NO ELIGIBLE HOSPITAL AVAILABLE IN YOUR SELECTED AREA. PLEASE CALL 108.'
+            )
 
         
         hospital_id=best[0]
@@ -551,23 +559,26 @@ def success():
         return redirect(url_for('login'))
     # Get the LAST emergency from database
     conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute('SELECT * FROM emergencies WHERE user_id = ? ORDER BY id DESC LIMIT 1',
-    (session['user_id'],))
-    # cursor.execute('SELECT * FROM emergencies ORDER BY id DESC LIMIT 1')  # get the recent emergency details
-    emergency = cursor.fetchone()
-    if not emergency:
-        conn.close()
-        return redirect(url_for('home'))  
-    
-    
- 
-    # Get hospital info for that emergency
-    hospital_id = emergency[14]
-    cursor.execute('SELECT * FROM hospitals WHERE id = ?', (hospital_id,))
-    hospital = cursor.fetchone()
-    
-    conn.close()
+    cursor = None
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            'SELECT * FROM emergencies WHERE user_id = ? ORDER BY id DESC LIMIT 1',
+            (session['user_id'],)
+        )
+        emergency = cursor.fetchone()
+        if not emergency:
+            return redirect(url_for('home'))
+
+        hospital_id = emergency[14]
+        cursor.execute('SELECT * FROM hospitals WHERE id = ?', (hospital_id,))
+        hospital = cursor.fetchone()
+    finally:
+        try:
+            if cursor is not None:
+                cursor.close()
+        finally:
+            conn.close()
     
     # Extract data
     patient_name = emergency[2]
