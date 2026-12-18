@@ -1,16 +1,16 @@
 # MediAlert — A Smart Emergency Response System
 
 
-Emergency intake system that finds nearest hospitals and predicts ambulance arrival time using machine learning.
+Portfolio demo for emergency intake, fictional hospital selection, and a synthetic-data ambulance response-time estimate.
 
 ## Features
 - User authentication (login/signup)
 - Emergency intake form with patient details
 - ML model predicts ambulance ETA (based on distance, traffic, urgency)
-- Automatic hospital assignment (nearest available)
+- Automatic demo facility assignment (nearest eligible sample record)
 - Real-time countdown timer
 - Dark theme professional UI
-- SQLite database for persistence
+- SQLite database (local persistence; Render free instances use ephemeral storage)
 
 ## Tech Stack
 **Backend:**
@@ -45,6 +45,7 @@ medialert/
 ├── Procfile                  # Render deployment
 
 ├── emergency.db              # SQLite database
+├── hospital_seed.csv         # Fictional demo hospitals, seeded when the table is empty
 
 ├── templates/                # HTML files
 
@@ -160,7 +161,21 @@ http://localhost:5000
 2. Push code
 3. Connect to Render
 4. Add SECRET_KEY environment variable
-5. Deploy with: `gunicorn app:app`
+5. Optionally set `DATABASE_PATH` to a writable SQLite file path
+6. Deploy with: `gunicorn app:app`
+
+### SQLite demo data
+
+On startup, MediAlert creates missing tables and loads `hospital_seed.csv` only
+when the hospitals table is empty. The fixture contains clearly labeled,
+entirely fictional demo facilities and contact placeholders; it is not real
+hospital or dispatch information. Existing hospital rows are not replaced.
+
+The default database path is `emergency.db` in the project directory. On
+Render's free ephemeral filesystem, user accounts and emergency submissions can
+be lost when the service restarts or redeploys. The demo hospital fixture is
+loaded again when a new empty database is initialized. Do not use this setup
+for real emergency or patient data.
 
 ## Key Features Implemented
 
@@ -168,7 +183,7 @@ http://localhost:5000
 ✅ Signup with validation (username 3+, password 6+)
 ✅ Form validation (phone number, age range)
 ✅ ML prediction for ETA
-✅ Hospital database with 47 Lucknow hospitals
+✅ 16 fictional Lucknow-area demo facilities seeded from `hospital_seed.csv`
 ✅ Real-time countdown timer
 ✅ Dynamic priority badges (color-coded)
 ✅ Error handling (no hospitals available, database errors)
@@ -177,11 +192,7 @@ http://localhost:5000
 
 ## Testing
 
-**Test User (if pre-created):**
-- Username: testuser
-- Password: password123
-
-Or create your own via signup.
+Create your own demo account through the signup page before testing.
 
 ## Files Size
 - model.pkl: ~500 KB (trained ML model)

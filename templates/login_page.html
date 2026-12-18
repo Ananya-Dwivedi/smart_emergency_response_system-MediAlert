@@ -37,6 +37,7 @@
       <div class="login-card">
         <!-- Login Form -->
         <form action="/login" method="POST" class="form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
           <div class="section-label">Login Details</div>
 
           <div class="row">
