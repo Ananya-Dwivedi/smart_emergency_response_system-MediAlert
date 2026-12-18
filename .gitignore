@@ -1,0 +1,7 @@
+# Local databases
+emergency.db
+*.db
+
+# Python
+__pycache__/
+*.pyc
